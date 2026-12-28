@@ -14,6 +14,7 @@
 #define yt_getcwd _getcwd
 #define yt_mkdir(path) _mkdir(path)
 #define yt_rmdir _rmdir
+#define CONSOLE_EOL "\r\n"
 #else
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -21,6 +22,7 @@
 #define yt_chdir chdir
 #define yt_getcwd getcwd
 #define yt_rmdir rmdir
+#define CONSOLE_EOL "\n"
 #endif
 
 #ifndef YT_INIT_EXE
@@ -317,13 +319,14 @@ main(void)
 		goto done;
 	}
 	if (!output_contains(
-	    "\nYankee Trader Maintenance program\n"
-	    "        by Alan Davenport\n\n"
-	    "       (Revision 03/14/94)\n\n"
-	    "This should be run once per day.\n\n"
-	    "Compressing Message Base's\n\n"
+	    CONSOLE_EOL "Yankee Trader Maintenance program" CONSOLE_EOL
+	    "        by Alan Davenport" CONSOLE_EOL CONSOLE_EOL
+	    "       (Revision 03/14/94)" CONSOLE_EOL CONSOLE_EOL
+	    "This should be run once per day." CONSOLE_EOL CONSOLE_EOL
+	    "Compressing Message Base's" CONSOLE_EOL CONSOLE_EOL
 	    "Loading players, deleting inactive players and subtracting cloak "
-	    "charge.\n\n\nRunning port maintenance...\n")) {
+	    "charge." CONSOLE_EOL CONSOLE_EOL CONSOLE_EOL
+	    "Running port maintenance..." CONSOLE_EOL)) {
 		failure = "redirected output differs from YTMAINT entry prefix";
 		goto done;
 	}

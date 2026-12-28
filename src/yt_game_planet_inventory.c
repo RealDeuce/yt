@@ -258,12 +258,13 @@ yt_planet_transfer_fighter_planet_overlay(struct yt_planet *planet,
 int
 yt_planet_transfer_selector_position(const char *command)
 {
+	static const char selector[] = "CSFMB";
 	const char *position;
 
 	if (command == NULL)
 		return 0;
-	position = strstr("CSFMB", command);
-	return position == NULL ? 0 : (int)(position - "CSFMB") + 1;
+	position = strstr(selector, command);
+	return position == NULL ? 0 : (int)(position - selector) + 1;
 }
 
 int

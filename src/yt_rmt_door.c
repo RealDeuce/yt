@@ -43,6 +43,14 @@ yt_rmt_door_prepare(struct yt_rmt_door *door, int port,
 	    error);
 }
 
+/* OpenDoors exports the built-in personality as WINAPI on Win32, but
+ * the application callback uses the C calling convention. */
+static void
+rmt_personality(BYTE operation)
+{
+	pdef_od_onerow(operation);
+}
+
 bool
 yt_rmt_door_start(struct yt_rmt_door *door, int port,
     struct yt_error *error)
@@ -92,7 +100,7 @@ yt_rmt_door_start(struct yt_rmt_door *door, int port,
 	od_control.od_clear_on_exit = FALSE;
 	od_control.od_cp437_to_utf8_out = FALSE;
 	od_control.od_no_ra_codes = TRUE;
-	od_control.od_default_personality = pdef_od_onerow;
+	od_control.od_default_personality = rmt_personality;
 	od_control.od_disable |= DIS_INFOFILE | DIS_NAME_PROMPT | DIS_TIMEOUT;
 	od_control.baud = door->serial.observed_baud;
 	od_control.od_connect_speed = door->serial.observed_baud;

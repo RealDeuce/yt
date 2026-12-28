@@ -1196,7 +1196,7 @@ BOOL od_log_write(const char *message);
 ### `od_parse_cmd_line()`
 
 ```c
-#ifdef ODPLAT_WIN32
+#if defined(ODPLAT_WIN32) && !defined(OD_WINDOWS_CONSOLE)
 void od_parse_cmd_line(LPSTR command_line);
 #else
 void od_parse_cmd_line(INT argc, char *argv[]);
@@ -1206,14 +1206,15 @@ void od_parse_cmd_line(INT argc, char *argv[]);
 - Consumes process command-line input and populates OpenDoors startup state.
 - Must be called before `od_init()` or any implicitly initializing function,
   apart from an optional preceding `od_add_personality()`.
-- DOS/Unix-like builds take the normal `argc`/`argv`; Win32 takes the raw
-  `WinMain` command-line string. Substituting one form for the other is not
-  portable.
+- DOS, Unix-like and Windows console builds take `argc`/`argv`. Yankee
+  Trader links `OpenDoors::StaticConsole` on Windows, which defines
+  `OD_WINDOWS_CONSOLE` and maps this call to `od_parse_cmd_line_cons`.
+  Windows GUI builds take the raw `WinMain` command-line string.
 - Handles communications, node, drop/config path, local, silent, user, help,
   socket/handle, and other installed options. Unknown options can be routed
   through `od_cmd_line_flag_handler` or `od_cmd_line_handler`.
 - The installed `CP437UTF8` option materially changes remote output bytes.
-- Win32 programs should also pass `nCmdShow` through `od_cmd_show` as
+- Windows GUI programs should also pass `nCmdShow` through `od_cmd_show` as
   described by the manual; that is separate from parsing the text.
 
 ### `od_split_cmd_line()` and `od_free_split_cmd_line()` — later installed APIs

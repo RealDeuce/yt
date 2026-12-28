@@ -859,19 +859,26 @@ test_files(void)
 	CHECK(yt_resolve_case_path(requested_path, false, resolved_path,
 	    sizeof(resolved_path), &error));
 	CHECK(strcmp(resolved_path, mixed_path) == 0);
-	CHECK(write_bytes(collision_path, (const uint8_t *)"two", 3));
-	CHECK(yt_resolve_case_path(mixed_path, false, resolved_path,
-	    sizeof(resolved_path), &error));
-	CHECK(strcmp(resolved_path, mixed_path) == 0);
-	yt_error_clear(&error);
-	CHECK(!yt_resolve_case_path(requested_path, false, resolved_path,
-	    sizeof(resolved_path), &error));
-	CHECK(error.status == YT_INVALID);
+	/* Only a case-sensitive filesystem can contain both spellings. */
+	FILE *alias = fopen(collision_path, "rb");
+	if (alias != NULL) {
+		CHECK(fclose(alias) == 0);
+	}
+	else {
+		CHECK(write_bytes(collision_path, (const uint8_t *)"two", 3));
+		CHECK(yt_resolve_case_path(mixed_path, false, resolved_path,
+		    sizeof(resolved_path), &error));
+		CHECK(strcmp(resolved_path, mixed_path) == 0);
+		yt_error_clear(&error);
+		CHECK(!yt_resolve_case_path(requested_path, false, resolved_path,
+		    sizeof(resolved_path), &error));
+		CHECK(error.status == YT_INVALID);
+		CHECK(yt_file_delete(collision_path, false, &error));
+	}
 
 	CHECK(yt_file_delete(database_path, false, &error));
 	CHECK(yt_file_delete(text_path, false, &error));
 	CHECK(yt_file_delete(mixed_path, false, &error));
-	CHECK(yt_file_delete(collision_path, false, &error));
 #ifdef _WIN32
 	_rmdir(template_path);
 #else

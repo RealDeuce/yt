@@ -336,7 +336,7 @@ earth_anti_cloak(struct yt_session *session, float price,
 	static const uint8_t uncloaked[] = " is uncloaked!";
 	static const uint8_t none[] = "Too bad noone was cloaked anyhow!";
 	static const uint8_t fade[] = "...the effect fades.";
-	struct yt_player field_player;
+	struct yt_player field_player = {0};
 	uint8_t row[YT_TEXT_FIELD_SIZE + sizeof(uncloaked) - 1U];
 	int player_terminal = session_sector_offset(session);
 	int player_record;

@@ -14,6 +14,7 @@
 #include "text_test_support.h"
 #include "random_test_support.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1148,7 +1149,8 @@ struct yt_init_capture_event {
 };
 
 struct yt_init_capture {
-	struct yt_init_capture_event events[12000];
+	struct yt_init_capture_event *events;
+	size_t capacity;
 	size_t calls;
 	bool fail;
 	size_t fail_call;
@@ -1165,7 +1167,7 @@ yt_init_capture_write(void *context,
 	(void)error;
 	if (capture == NULL
 	    || (capture->fail && capture->calls == capture->fail_call)
-	    || capture->calls >= YT_ARRAY_LEN(capture->events)
+	    || capture->calls >= capture->capacity
 	    || payload_length > sizeof(capture->events[0].payload)
 	    || (payload == NULL && payload_length != 0U))
 		return false;
@@ -1232,7 +1234,10 @@ test_yt_init_pre_input_presentation(void)
 	};
 	struct yt_random random;
 	struct yt_initializer_preparation preparation;
-	struct yt_init_capture capture = {0};
+	struct yt_init_capture_event events[32];
+	struct yt_init_capture capture = {
+		.events = events, .capacity = YT_ARRAY_LEN(events)
+	};
 	struct yt_init_presenter presenter = {
 		.context = &capture,
 		.write = yt_init_capture_write
@@ -1263,7 +1268,7 @@ test_yt_init_pre_input_presentation(void)
 	    || !yt_init_capture_is(&capture, 8U, YT_INIT_OUTPUT_INLINE, "Continue (Y/N)? "))
 		return false;
 
-	memset(&capture, 0, sizeof(capture));
+	capture.calls = 0U;
 	if (!yt_init_present_opening(&presenter, &error)
 	    || capture.calls != 2U
 	    || !yt_init_capture_is(&capture, 0U, YT_INIT_OUTPUT_LINE, "")
@@ -1286,7 +1291,7 @@ test_yt_init_pre_input_presentation(void)
 	    || preparation.today != 203)
 		return false;
 
-	memset(&capture, 0, sizeof(capture));
+	capture.calls = 0U;
 	if (!yt_init_present_prepared_configuration(&preparation,
 	    &presenter, &error)
 	    || capture.calls != 29U)
@@ -1298,7 +1303,7 @@ test_yt_init_pre_input_presentation(void)
 	    || !yt_init_capture_is(&capture, 28U, YT_INIT_OUTPUT_INLINE, "-=> "))
 		return false;
 
-	memset(&capture, 0, sizeof(capture));
+	capture.calls = 0U;
 	capture.fail = true;
 	capture.fail_call = 4U;
 	yt_error_clear(&error);
@@ -1385,7 +1390,11 @@ test_yt_init_presented_world(void)
 	};
 	struct yt_random random;
 	struct yt_initializer_preparation preparation;
-	struct yt_init_capture capture = {0};
+	/* The full presentation exceeds the default Windows stack. */
+	static struct yt_init_capture_event events[12000];
+	struct yt_init_capture capture = {
+		.events = events, .capacity = YT_ARRAY_LEN(events)
+	};
 	struct yt_init_presenter presenter = {
 		.context = &capture,
 		.write = yt_init_capture_write
@@ -1432,7 +1441,11 @@ test_yt_init_presentation_before_first_record(void)
 	struct utility_lcg lcg = {UINT32_C(0x89b405)};
 	struct yt_random random;
 	struct yt_initializer_preparation preparation;
-	struct yt_init_capture capture = {.fail = true, .fail_call = 0U};
+	struct yt_init_capture_event events[2];
+	struct yt_init_capture capture = {
+		.events = events, .capacity = YT_ARRAY_LEN(events),
+		.fail = true, .fail_call = 0U
+	};
 	struct yt_init_presenter presenter = {
 		.context = &capture,
 		.write = yt_init_capture_write,
@@ -1466,7 +1479,11 @@ test_yt_init_presentation_after_config_record(void)
 	struct utility_lcg lcg = {UINT32_C(0x89b405)};
 	struct yt_random random;
 	struct yt_initializer_preparation preparation;
-	struct yt_init_capture capture = {.fail = true, .fail_call = 2U};
+	struct yt_init_capture_event events[2];
+	struct yt_init_capture capture = {
+		.events = events, .capacity = YT_ARRAY_LEN(events),
+		.fail = true, .fail_call = 2U
+	};
 	struct yt_init_presenter presenter = {
 		.context = &capture,
 		.write = yt_init_capture_write,
@@ -1622,7 +1639,7 @@ test_initializer_world_image(void)
 	    &random, &error);
 	if (!ok || TEST_DRAWS(random) != 31297U || lcg.state != UINT32_C(0x9f26f4)
 	    || !read_file("YTDATA.DAT", &database, &length)) {
-		fprintf(stderr, "initializer image setup: ok=%d status=%d draws=%zu state=%06x length=%zu\n",
+		fprintf(stderr, "initializer image setup: ok=%d status=%d draws=%" PRIu64 " state=%06x length=%zu\n",
 		    ok, error.status, TEST_DRAWS(random), lcg.state, length);
 		free(database);
 		return false;
@@ -1673,8 +1690,8 @@ test_initializer_graph_retries(void)
 	if (!ok || TEST_DRAWS(random) != 105U || script.draws != 105U
 	    || !read_file("YTDATA.DAT", &database, &length)
 	    || length != 2055U) {
-		fprintf(stderr, "initializer graph retry: ok=%d status=%d draws=%zu/%zu length=%zu\n",
-		    ok, error.status, (size_t)TEST_DRAWS(random), script.draws, length);
+		fprintf(stderr, "initializer graph retry: ok=%d status=%d draws=%" PRIu64 "/%zu length=%zu\n",
+		    ok, error.status, TEST_DRAWS(random), script.draws, length);
 		free(database);
 		return false;
 	}
@@ -1750,7 +1767,7 @@ test_rmt_initializer_world_image(void)
 	    &utility_fixed_clock_source, &random, &presenter, &error);
 	if (!ok || TEST_DRAWS(random) != 245U || lcg.state != UINT32_C(0x3fed05)
 	    || !read_file("YTDATA.DAT", &database, &length)) {
-		fprintf(stderr, "RMT initializer image setup: ok=%d status=%d draws=%zu state=%06x length=%zu\n",
+		fprintf(stderr, "RMT initializer image setup: ok=%d status=%d draws=%" PRIu64 " state=%06x length=%zu\n",
 		    ok, error.status, TEST_DRAWS(random), lcg.state, length);
 		free(database);
 		return false;
@@ -1824,7 +1841,7 @@ test_rmt_presentation_failure_prefixes(void)
 		    && memcmp(database, sentinel, sizeof(sentinel) - 1U) != 0)) {
 			fprintf(stderr,
 			    "RMT presentation cut during %s: ok=%d status=%d "
-			    "draws=%zu length=%zu\n",
+			    "draws=%" PRIu64 " length=%zu\n",
 			    cases[index].phase, ok, error.status, TEST_DRAWS(random),
 			    length);
 			free(database);
@@ -1881,7 +1898,7 @@ test_rmt_dynamic_presentation(void)
 		    != cases[index].serial_hash
 		    || tape.entries[YT_RMT_OUTPUT_WORMHOLE]
 		    != cases[index].long_links) {
-			fprintf(stderr, "RMT dynamic presentation seed=%06x: ok=%d status=%d draws=%zu state=%06x calls=%zu serial=%zu/%016llx\n",
+			fprintf(stderr, "RMT dynamic presentation seed=%06x: ok=%d status=%d draws=%" PRIu64 " state=%06x calls=%zu serial=%zu/%016llx\n",
 			    cases[index].seed, ok, error.status, TEST_DRAWS(random),
 			    lcg.state, tape.calls, tape.serial_length,
 			    (unsigned long long)utility_fnv1a64(tape.serial,
@@ -1916,7 +1933,7 @@ test_rmt_dynamic_presentation(void)
 		    || utility_fnv1a64(tape.local, tape.local_length)
 		    != UINT64_C(0xa45455d8e52700d9)
 		    || tape.serial_length != 0U) {
-			fprintf(stderr, "RMT progress presentation: ok=%d status=%d draws=%zu state=%06x calls=%zu local=%zu/%016llx\n",
+			fprintf(stderr, "RMT progress presentation: ok=%d status=%d draws=%" PRIu64 " state=%06x calls=%zu local=%zu/%016llx\n",
 			    ok, error.status, TEST_DRAWS(random), lcg.state, tape.calls,
 			    tape.local_length,
 			    (unsigned long long)utility_fnv1a64(tape.local,
@@ -2420,8 +2437,14 @@ static bool
 run_redirected(const char *program, const char *input, const char *output)
 {
 	char command[4096];
-	int written = snprintf(command, sizeof(command),
-	    "\"%s\" < \"%s\" > \"%s\" 2>&1", program, input, output);
+#ifdef _WIN32
+	/* cmd /c strips the outer quotes when the command starts with one. */
+	const char *format = "\"\"%s\" < \"%s\" > \"%s\" 2>&1\"";
+#else
+	const char *format = "\"%s\" < \"%s\" > \"%s\" 2>&1";
+#endif
+	int written = snprintf(command, sizeof(command), format, program, input,
+	    output);
 
 	return written >= 0 && (size_t)written < sizeof(command)
 	    && system(command) == 0;
@@ -4353,6 +4376,7 @@ test_rmt_standalone_decline(struct yt_error *error)
 	    "\r"
 	    "Do you wish to re-init Y.T. using your old default values? N  \r";
 	struct yt_text_file output;
+	char resolved[512];
 	bool result;
 
 	(void)remove("RMTINIT.TMP");
@@ -4364,7 +4388,9 @@ test_rmt_standalone_decline(struct yt_error *error)
 	result = output.length == sizeof(expected) - 1U
 	    && memcmp(output.data, expected, sizeof(expected) - 1U) == 0
 	    && file_size_is("RMTINIT.TMP", 0L)
-	    && !file_size_is("rmtinit.tmp", 0L)
+	    && yt_resolve_case_path("rmtinit.tmp", false, resolved,
+	    sizeof(resolved), error)
+	    && strcmp(resolved, "RMTINIT.TMP") == 0
 	    && file_size_is("YTDATA.DAT", 432235L);
 	yt_text_free(&output);
 	return result;

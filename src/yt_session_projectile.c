@@ -494,7 +494,7 @@ launch_player_counterattack(struct yt_session *session, int *counterattacker,
 	size_t news_length;
 	char attacker_name[YT_TEXT_FIELD_SIZE + 1U];
 	bool valid_cache;
-	float saved_cloak;
+	float saved_cloak = 0.0f;
 
 	if (counterattacker != NULL)
 		*counterattacker = session->projectile.pending_counterattack_player;

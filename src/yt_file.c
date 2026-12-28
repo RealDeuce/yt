@@ -1,7 +1,6 @@
 #include "yt_file.h"
 #include "qb.h"
 
-#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -21,6 +20,7 @@
 #define yt_stat_is_dir(mode) (((mode) & _S_IFMT) == _S_IFDIR)
 #define YT_OPEN_BINARY _O_BINARY
 #else
+#include <dirent.h>
 #include <unistd.h>
 #define yt_fseeko fseeko
 #define yt_ftello ftello
@@ -57,6 +57,34 @@ bool
 yt_resolve_case_path(const char *requested, bool allow_missing,
     char *resolved, size_t size, struct yt_error *error)
 {
+	if (strlen(requested) >= size) {
+		set_error(error, YT_RANGE, "resolve path", requested);
+		return false;
+	}
+#ifdef _WIN32
+	/* Preserve the on-disk spelling even on case-insensitive volumes. */
+	if (strpbrk(requested, "*?") == NULL) {
+		struct _finddata_t entry;
+		intptr_t search = _findfirst(requested, &entry);
+
+		if (search != -1) {
+			size_t prefix = strlen(requested);
+
+			_findclose(search);
+			while (prefix > 0 && requested[prefix - 1] != '/'
+			    && requested[prefix - 1] != '\\'
+			    && requested[prefix - 1] != ':')
+				--prefix;
+			if (strlen(entry.name) >= size - prefix) {
+				set_error(error, YT_RANGE, "resolve path", requested);
+				return false;
+			}
+			memcpy(resolved, requested, prefix);
+			strcpy(resolved + prefix, entry.name);
+			return true;
+		}
+	}
+#else
 	const char *slash;
 	char directory[512];
 	const char *name;
@@ -66,25 +94,11 @@ yt_resolve_case_path(const char *requested, bool allow_missing,
 	unsigned matches = 0;
 	int written;
 
-	if (strlen(requested) >= size) {
-		set_error(error, YT_RANGE, "resolve path", requested);
-		return false;
+	if (path_exists(requested)) {
+		strcpy(resolved, requested);
+		return true;
 	}
-	if (path_exists(requested) || strchr(requested, '/') == NULL) {
-		if (path_exists(requested)) {
-			strcpy(resolved, requested);
-			return true;
-		}
-	}
-
 	slash = strrchr(requested, '/');
-#ifdef _WIN32
-	{
-		const char *backslash = strrchr(requested, '\\');
-		if (backslash != NULL && (slash == NULL || backslash > slash))
-			slash = backslash;
-	}
-#endif
 	if (slash == NULL) {
 		strcpy(directory, ".");
 		name = requested;
@@ -137,6 +151,7 @@ yt_resolve_case_path(const char *requested, bool allow_missing,
 			return false;
 		}
 	}
+#endif
 	if (allow_missing) {
 		strcpy(resolved, requested);
 		return true;

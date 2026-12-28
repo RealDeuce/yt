@@ -67,12 +67,13 @@ yt_earth_affordable(float credits, uint32_t price)
 int
 yt_earth_selector_position(const char *command)
 {
+	static const char selector[] = "LM0C";
 	const char *position;
 
 	if (command == NULL)
 		return 0;
-	position = strstr("LM0C", command);
-	return position == NULL ? 0 : (int)(position - "LM0C") + 1;
+	position = strstr(selector, command);
+	return position == NULL ? 0 : (int)(position - selector) + 1;
 }
 
 float

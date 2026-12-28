@@ -25,13 +25,8 @@ struct yt_door {
 	bool open_doors_initialized;
 };
 
-#ifndef ODPLAT_WIN32
 bool yt_door_start(struct yt_door *door, int argc, char **argv,
     struct yt_error *error);
-#else
-bool yt_door_start(struct yt_door *door, char *command_line,
-    struct yt_error *error);
-#endif
 void yt_door_cleanup(void);
 void yt_door_shutdown_for_replace(void);
 void yt_door_finish(int errorlevel);

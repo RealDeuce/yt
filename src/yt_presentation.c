@@ -442,15 +442,15 @@ yt_present_attention(const uint8_t *text, size_t length,
 	enum yt_present_status status;
 
 	memset(result, 0, sizeof(*result));
-	state->foreground = 3.0f;
-	state->background = 1.0f;
+	state->foreground = 3;
+	state->background = 1;
 	state->blink = true;
 	if (state->sound.ansi)
 		state->bold = true;
 	status = emit_character(text, length, state, result);
 	if (status != YT_PRESENT_OK)
 		return status;
-	state->background = 0.0f;
+	state->background = 0;
 	status = emit_line(NULL, 0, state, result);
 	if (status != YT_PRESENT_OK)
 		return status;
@@ -780,7 +780,7 @@ low_time_warning(const uint8_t *text, size_t length, uint16_t remembered,
 	status = emit_line(NULL, 0, state, result);
 	if (status != YT_PRESENT_OK)
 		return status;
-	state->foreground = 5.0f;
+	state->foreground = 5;
 	state->blink = true;
 	if (state->sound.local_mode)
 		status = append_beep(result);

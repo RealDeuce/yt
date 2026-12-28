@@ -1222,7 +1222,7 @@ val_raw_single(const uint8_t source[8], float *value)
 enum qb_mbf_status
 qb_val_single_or_zero(const struct qb_val_result *parsed, float *value)
 {
-	static const uint8_t zero[8];
+	static const uint8_t zero[8] = {0};
 
 	if (value == NULL)
 		return QB_MBF_DOMAIN;
@@ -1235,7 +1235,7 @@ qb_val_single_or_zero(const struct qb_val_result *parsed, float *value)
 enum qb_mbf_status
 qb_val_int_single_or_zero(const struct qb_val_result *parsed, float *value)
 {
-	static const uint8_t zero[8];
+	static const uint8_t zero[8] = {0};
 	uint8_t integral[8];
 	enum qb_mbf_status status;
 

@@ -24,12 +24,28 @@ git submodule update --init --recursive
 ```
 
 The default build uses `third_party/opendoors` and links
-`OpenDoors::Static`.  An exact local OpenDoors checkout can be selected with
+`OpenDoors::StaticConsole` on Windows and `OpenDoors::Static` elsewhere.
+An exact local OpenDoors checkout can be selected with
 `-DYT_OPENDOORS_SOURCE_DIR=/path/to/OpenDoors`.  An installed OpenDoors 6.3
 package can instead be selected with `-DYT_USE_SYSTEM_OPENDOORS=ON`.
 
 `GNUmakefile` is only a convenience wrapper around this CMake build.  It does
 not contain a second OpenDoors integration.
+
+### Windows with Visual Studio 2022
+
+After cloning with submodules, run these commands from the repository root
+for a 32-bit Release build:
+
+```powershell
+cmake -S . -B build-win32 -G "Visual Studio 17 2022" -A Win32
+cmake --build build-win32 --config Release --parallel
+ctest --test-dir build-win32 -C Release --output-on-failure
+```
+
+The executables are in `build-win32\Release`. For 64-bit builds, use
+`-A x64` and a separate build directory. Visual Studio selects the build
+configuration with `--config`. Use the same configuration with CTest's `-C`.
 
 ## Patch profiles
 

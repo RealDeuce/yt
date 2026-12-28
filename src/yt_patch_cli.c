@@ -18,7 +18,7 @@ patch_keyword(const char *keyword)
 	return qb_ascii_casecmp(keyword, "PATCH") == 0;
 }
 
-static void ODCALL
+static void
 patch_option(char *keyword, char *options)
 {
 	const struct yt_patch_profile *profile;
@@ -57,15 +57,9 @@ finish_parse(struct yt_patch_selection *selection, struct yt_error *error)
 	return false;
 }
 
-#ifdef ODPLAT_WIN32
-bool
-yt_patch_parse_command_line(char *command_line,
-    struct yt_patch_selection *selection, struct yt_error *error)
-#else
 bool
 yt_patch_parse_command_line(int argc, char **argv,
     struct yt_patch_selection *selection, struct yt_error *error)
-#endif
 {
 	if (selection == NULL || active_selection != NULL) {
 		if (error != NULL) {
@@ -82,10 +76,6 @@ yt_patch_parse_command_line(int argc, char **argv,
 	selection->valid = true;
 	active_selection = selection;
 	od_control.od_cmd_line_handler = patch_option;
-#ifdef ODPLAT_WIN32
-	od_parse_cmd_line(command_line);
-#else
 	od_parse_cmd_line(argc, argv);
-#endif
 	return finish_parse(selection, error);
 }

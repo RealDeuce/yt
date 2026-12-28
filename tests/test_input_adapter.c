@@ -30,14 +30,6 @@ static unsigned exit_calls;
 static BOOL exit_noexit;
 static int failures;
 
-#ifdef ODPLAT_WIN32
-void ODCALL
-od_parse_cmd_line(char *command_line)
-{
-	(void)command_line;
-	command_line_parsed = true;
-}
-#else
 void ODCALL
 od_parse_cmd_line(int argc, char **argv)
 {
@@ -54,7 +46,6 @@ od_parse_cmd_line(int argc, char **argv)
 	}
 	command_line_parsed = true;
 }
-#endif
 
 void ODCALL
 od_init(void)

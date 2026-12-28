@@ -15229,11 +15229,14 @@ main(void)
 	}
 	if (fclose(score) != 0)
 		goto close;
+#ifndef _WIN32
+	/* On Windows NUL is always available as a device. */
 	score = fopen("NUL", "rb");
 	if (score != NULL) {
 		(void)fclose(score);
 		goto close;
 	}
+#endif
 
 	yt_player_decode(&player, &blank);
 	strcpy(player.name, "Alice");
@@ -15340,7 +15343,9 @@ done:
 	remove("YTSCORE.ASC");
 	remove("ZERO.ASC");
 	remove("YTTEMP");
+#ifndef _WIN32
 	remove("NUL");
+#endif
 	remove("RICH.ASC");
 	remove("YTDATA.DAT");
 	if (yt_chdir("..") == 0)

@@ -426,6 +426,7 @@ yt_session_attack_deployed(struct yt_session *session,
 	current.cloak = session->player.cloak;
 	current.shields = session->combat.ship_shields;
 	old_ship = (double)current.fighters;
+	ship_fighters = old_ship;
 	if (!session_sound(session, YT_SOUND_CUE_ATTACK, "deployed attack opening sound",
 	    error))
 		return false;

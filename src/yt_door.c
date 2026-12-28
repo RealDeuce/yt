@@ -85,77 +85,23 @@ is_drop_flag(const char *argument)
 	    || qb_ascii_casecmp(argument, "DROPFILE") == 0;
 }
 
-#ifdef ODPLAT_WIN32
-static const char *
-next_windows_token(const char *cursor, char *token, size_t size)
-{
-	bool quoted = false;
-	size_t used = 0;
-
-	while (*cursor == ' ' || *cursor == '\t')
-		++cursor;
-	if (*cursor == '\0') {
-		token[0] = '\0';
-		return cursor;
-	}
-	while (*cursor != '\0') {
-		char character = *cursor++;
-
-		if (character == '"') {
-			quoted = !quoted;
-			continue;
-		}
-		if (!quoted && (character == ' ' || character == '\t'))
-			break;
-		if (used + 1U < size)
-			token[used++] = character;
-	}
-	token[used] = '\0';
-	return cursor;
-}
-
-static void
-prefill_legacy_path(const char *command_line)
-{
-	const char *cursor = command_line;
-	char token[512];
-	char first[512] = "";
-	bool explicit_path = false;
-	bool first_seen = false;
-
-	for (;;) {
-		cursor = next_windows_token(cursor, token, sizeof(token));
-		if (token[0] == '\0')
-			break;
-		if (!first_seen) {
-			copy_text(first, sizeof(first), token);
-			first_seen = true;
-		}
-		if (is_drop_flag(token))
-			explicit_path = true;
-	}
-	if (!explicit_path && first_seen && first[0] != '-'
-	    && !(first[0] == '/' && first[1] != '\0'))
-		copy_text(od_control.info_path, sizeof(od_control.info_path), first);
-}
-#else
 static void
 prefill_legacy_path(int argc, char **argv)
 {
-	bool explicit_path = false;
 	int index;
 
-	for (index = 1; index < argc; ++index) {
-		if (is_drop_flag(argv[index])) {
-			explicit_path = true;
-			break;
-		}
-	}
-	if (!explicit_path && argc > 1 && argv[1][0] != '-')
-		copy_text(od_control.info_path, sizeof(od_control.info_path),
-		    argv[1]);
-}
+	if (argc < 2 || argv[1][0] == '-')
+		return;
+#ifdef _WIN32
+	if (argv[1][0] == '/' && argv[1][1] != '\0')
+		return;
 #endif
+	for (index = 1; index < argc; ++index) {
+		if (is_drop_flag(argv[index]))
+			return;
+	}
+	copy_text(od_control.info_path, sizeof(od_control.info_path), argv[1]);
+}
 
 void
 yt_door_cleanup(void)
@@ -191,15 +137,9 @@ finish_start(struct yt_door *door, struct yt_error *error)
 	return true;
 }
 
-#ifdef ODPLAT_WIN32
-bool
-yt_door_start(struct yt_door *door, char *command_line,
-    struct yt_error *error)
-#else
 bool
 yt_door_start(struct yt_door *door, int argc, char **argv,
     struct yt_error *error)
-#endif
 {
 	struct yt_patch_selection patch_selection;
 
@@ -225,19 +165,10 @@ yt_door_start(struct yt_door *door, int argc, char **argv,
 	copy_text(od_control.od_prog_version,
 	    sizeof(od_control.od_prog_version),
 	    yt_patch_default()->open_doors_version);
-#ifdef ODPLAT_WIN32
-	prefill_legacy_path(command_line);
-#else
 	prefill_legacy_path(argc, argv);
-#endif
 	/* Must be called exactly once, and before od_init(). */
-#ifdef ODPLAT_WIN32
-	if (!yt_patch_parse_command_line(command_line, &patch_selection, error))
-		return false;
-#else
 	if (!yt_patch_parse_command_line(argc, argv, &patch_selection, error))
 		return false;
-#endif
 	door->patch = patch_selection.profile;
 	copy_text(od_control.od_prog_version, sizeof(od_control.od_prog_version),
 	    door->patch->open_doors_version);

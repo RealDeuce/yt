@@ -34061,14 +34061,14 @@ computer_quit_valid_typeahead_prefix(struct physical_viewer_join *viewer,
 	    || answer != (confirmed ? YT_YES_NO_YES
 	    : (typed_answer == 0U ? YT_YES_NO_EMPTY : YT_YES_NO_NO))
 	    || output[0] != (char)(typed_answer == 0U ? 0U : answer_byte)
-	    || output[1] != '\0'
+	    || (typed_answer != 0U && output[1] != '\0')
 	    || join->queue_position != (typed_answer == 0U ? 1U : 2U)
 	    || join->queue_length != (typed_answer == 0U ? 6U : 7U)
 	    || memcmp(join->queue + join->queue_position, retained,
 	    sizeof(retained) - 1U) != 0)
 		return false;
-	memcpy(join->source, output, 2U);
 	join->source_length = typed_answer == 0U ? 0U : 1U;
+	memcpy(join->source, output, join->source_length + 1U);
 	if (confirmed)
 		return true;
 	if (!normal_exit_line(join, NULL, 0U))

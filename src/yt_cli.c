@@ -73,7 +73,7 @@ int
 yt_cli_key(void)
 {
 #ifdef _WIN32
-	return _getch();
+	return _isatty(_fileno(stdin)) ? _getch() : getchar();
 #else
 	struct termios saved;
 	struct termios raw;

@@ -15,8 +15,14 @@ set(YT_OPENDOORS_SOURCE_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/third_party/opendoors" CACHE PATH
     "Path to an OpenDoors source checkout")
 
+if(WIN32)
+    set(YT_OPENDOORS_COMPONENT StaticConsole)
+else()
+    set(YT_OPENDOORS_COMPONENT Static)
+endif()
+
 if(YT_USE_SYSTEM_OPENDOORS)
-    find_package(OpenDoors 6.3 CONFIG REQUIRED COMPONENTS Static)
+    find_package(OpenDoors 6.3 CONFIG REQUIRED COMPONENTS ${YT_OPENDOORS_COMPONENT})
 else()
     if(NOT EXISTS "${YT_OPENDOORS_SOURCE_DIR}/CMakeLists.txt")
         message(FATAL_ERROR
@@ -200,7 +206,7 @@ set(YT_RUNTIME_SOURCES
 
 add_library(yt_runtime STATIC ${YT_RUNTIME_SOURCES})
 yt_configure_target(yt_runtime)
-target_link_libraries(yt_runtime PUBLIC yt_game OpenDoors::Static)
+target_link_libraries(yt_runtime PUBLIC yt_game OpenDoors::${YT_OPENDOORS_COMPONENT})
 
 add_executable(yt src/main_yt.c)
 yt_configure_target(yt)
@@ -216,10 +222,10 @@ yt_add_utility(ytmaint src/main_ytmaint.c)
 yt_add_utility(ytconfig src/main_ytconfig.c)
 yt_add_utility(yt-init src/main_yt_init.c)
 target_sources(yt-init PRIVATE src/yt_patch_cli.c)
-target_link_libraries(yt-init PRIVATE OpenDoors::Static)
+target_link_libraries(yt-init PRIVATE OpenDoors::${YT_OPENDOORS_COMPONENT})
 yt_add_utility(rmt-init src/main_rmt_init.c)
 target_sources(rmt-init PRIVATE src/yt_rmt_door.c)
-target_link_libraries(rmt-init PRIVATE OpenDoors::Static)
+target_link_libraries(rmt-init PRIVATE OpenDoors::${YT_OPENDOORS_COMPONENT})
 yt_add_utility(portname src/main_portname.c)
 yt_add_utility(local src/main_local.c)
 
@@ -296,6 +302,13 @@ if(BUILD_TESTING)
         "${YT_OPENDOORS_SOURCE_DIR}/include")
     target_link_libraries(test_input_adapter PRIVATE yt_game)
     add_test(NAME test_input_adapter COMMAND test_input_adapter)
+    if(WIN32)
+        # These tests provide their own OpenDoors definitions, without a DLL.
+        foreach(mock_target test_output test_input_adapter)
+            target_compile_definitions(${mock_target} PRIVATE
+                OD_WIN32_STATIC OD_WINDOWS_CONSOLE)
+        endforeach()
+    endif()
     yt_add_test(test_ytconfig_output tests/test_ytconfig_output.c yt_game)
     yt_add_test(test_score tests/test_score.c yt_game)
     target_sources(test_score PRIVATE

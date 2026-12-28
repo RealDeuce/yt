@@ -55,7 +55,7 @@ yt_session_launch_xannor_retaliation(struct yt_session *session,
 {
 	struct yt_player saved_player;
 	struct yt_sector headquarters;
-	float saved_cloak;
+	float saved_cloak = 0.0f;
 	int saved_record;
 	uint16_t target_candidate;
 	float target;
